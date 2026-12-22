@@ -430,7 +430,6 @@ if (db) {
   onSnapshot(
     collection(db, STORE_CONFIG.collectionName),
     (snap) => {
-      console.log("[El Roro Shop] docs en Firestore:", snap.size, snap.docs.map((d) => d.id));
       catalogProducts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       renderAll();
     },
@@ -441,7 +440,6 @@ if (db) {
     }
   );
 } else {
-  console.warn("[El Roro Shop] Sin firebaseConfig, usando FALLBACK_PRODUCTS");
   catalogProducts = FALLBACK_PRODUCTS;
   renderAll();
 }

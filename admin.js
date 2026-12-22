@@ -27,9 +27,10 @@ const firebaseConfig = window.__FIREBASE_CONFIG__ || {
   appId: ""
 };
 
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const productsCol = collection(db, COLLECTION_NAME);
+const hasFirebaseConfig = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+const app = hasFirebaseConfig ? initializeApp(firebaseConfig) : null;
+const db = app ? getFirestore(app) : null;
+const productsCol = db ? collection(db, COLLECTION_NAME) : null;
 
 let products = [];
 let unsubscribeProducts = null;
@@ -89,6 +90,10 @@ function setPreview(src) {
 }
 
 function startProductsListener() {
+  if (!productsCol) {
+    alert("Falta firebaseConfig (apiKey / projectId) en firebase-config.js.");
+    return;
+  }
   if (unsubscribeProducts) unsubscribeProducts();
   unsubscribeProducts = onSnapshot(
     productsCol,
@@ -210,6 +215,11 @@ clearImageBtn?.addEventListener("click", () => {
 
 productForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!productsCol) {
+    alert("No se puede guardar: falta firebaseConfig en firebase-config.js.");
+    return;
+  }
+
   const id = editIdInput.value || `p_${Date.now()}`;
   const subVal = document.getElementById("prodSubSection").value.trim();
   const existing = products.find((item) => item.id === id);
@@ -234,6 +244,7 @@ productForm?.addEventListener("submit", async (e) => {
   try {
     await setDoc(doc(productsCol, id), payload, { merge: true });
     resetForm();
+    alert("Producto guardado.");
   } catch (err) {
     console.error("[Admin] Error guardando:", err);
     alert("No se pudo guardar: " + err.message);
@@ -284,6 +295,7 @@ exportCodeBtn?.addEventListener("click", async () => {
 });
 
 resetCatalogBtn?.addEventListener("click", async () => {
+  if (!productsCol) return;
   if (!confirm("¿Vaciar todos los productos de Firestore?")) return;
   const batch = writeBatch(db);
   products.forEach((p) => batch.delete(doc(productsCol, p.id)));
