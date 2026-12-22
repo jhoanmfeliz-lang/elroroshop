@@ -20,28 +20,15 @@ const FALLBACK_PRODUCTS = [
     name: "Perfume Árabe Lattafa",
     brand: "Lattafa",
     category: "Perfumes",
-    subSection: "",
+    subCategory: "",
     spec: "EDP · 100ml",
     price: 2650,
     stock: 5,
     badge: "Destacado",
     image: "logo/logo.png",
     atTop: true,
+    order: 0,
     updatedAt: 1
-  },
-  {
-    id: "sample-2",
-    name: "Audífonos Inalámbricos Pro",
-    brand: "Generic Pro",
-    category: "Accesorios",
-    subSection: "Auriculares",
-    spec: "Cancelación básica · USB-C",
-    price: 1450,
-    stock: 8,
-    badge: "Disponible",
-    image: "logo/logo.png",
-    atTop: false,
-    updatedAt: 0
   }
 ];
 
@@ -87,6 +74,10 @@ const customerNameInput = document.getElementById("customerName");
 const deliveryNoteInput = document.getElementById("deliveryNote");
 const sendWhatsappBtn = document.getElementById("sendWhatsappBtn");
 const copyOrderBtn = document.getElementById("copyOrderBtn");
+
+function getSubCat(p) {
+  return String(p.subCategory || p.subSection || "").trim();
+}
 
 function escapeHtml(text) {
   return String(text ?? "")
@@ -167,7 +158,9 @@ function sortProducts(list) {
   return copy.sort((a, b) => {
     const topDiff = Number(Boolean(b.atTop)) - Number(Boolean(a.atTop));
     if (topDiff !== 0) return topDiff;
-    return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0);
+    const updDiff = (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0);
+    if (updDiff !== 0) return updDiff;
+    return (Number(a.order) || 0) - (Number(b.order) || 0);
   });
 }
 
@@ -180,7 +173,7 @@ function getFilteredProducts() {
     if (!matchesCategory) return false;
 
     if (!q) return true;
-    const haystack = [p.name, p.brand, p.category, p.subSection, p.spec, p.badge]
+    const haystack = [p.name, p.brand, p.category, getSubCat(p), p.spec, p.badge]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
@@ -245,7 +238,7 @@ function renderProductCard(product) {
         ${product.badge ? `<span class="badge-tag">${escapeHtml(product.badge)}</span>` : ""}
         <div class="product-brand">${escapeHtml(product.brand || "El Roro Shop")}</div>
         <h3 class="product-title">${escapeHtml(product.name || "Producto")}</h3>
-        <p class="product-spec">${escapeHtml(product.spec || product.subSection || "")}</p>
+        <p class="product-spec">${escapeHtml(product.spec || getSubCat(product) || "")}</p>
       </div>
       <div>
         <p class="product-price">${formatMoney(product.price)}</p>
@@ -270,9 +263,10 @@ function renderCatalog() {
 
   const groups = new Map();
   for (const item of items) {
+    const sub = getSubCat(item);
     const sectionName =
-      item.category === "Accesorios" && item.subSection
-        ? `${item.category} · ${item.subSection}`
+      item.category === "Accesorios" && sub
+        ? `${item.category} · ${sub}`
         : item.category || "Catálogo";
     if (!groups.has(sectionName)) groups.set(sectionName, []);
     groups.get(sectionName).push(item);

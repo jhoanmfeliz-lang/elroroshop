@@ -57,6 +57,10 @@ const clearImageBtn = document.getElementById("clearImageBtn");
 const exportCodeBtn = document.getElementById("exportCodeBtn");
 const resetCatalogBtn = document.getElementById("resetCatalogBtn");
 
+function getSubCat(p) {
+  return String(p.subCategory || p.subSection || "").trim();
+}
+
 function escapeHtml(text) {
   return String(text ?? "")
     .replace(/&/g, "&amp;")
@@ -86,10 +90,17 @@ function setPreview(src) {
 
 function startProductsListener() {
   if (unsubscribeProducts) unsubscribeProducts();
-  unsubscribeProducts = onSnapshot(productsCol, (snap) => {
-    products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    renderAdminList();
-  });
+  unsubscribeProducts = onSnapshot(
+    productsCol,
+    (snap) => {
+      products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderAdminList();
+    },
+    (err) => {
+      console.error("[Admin] Error leyendo Firestore:", err);
+      alert("Error leyendo productos: " + err.message);
+    }
+  );
 }
 
 function stopProductsListener() {
@@ -135,6 +146,7 @@ function renderAdminList() {
   listEl.innerHTML = products
     .map((p) => {
       const thumb = p.image || "logo/logo.png";
+      const sub = getSubCat(p);
       return `
         <div class="admin-item">
           <div class="admin-item-left">
@@ -146,7 +158,7 @@ function renderAdminList() {
             />
             <div class="admin-item-meta">
               <strong>${escapeHtml(p.name || "Sin nombre")}</strong>
-              <span class="product-spec">${escapeHtml(p.brand || "")} · ${escapeHtml(p.category || "")} · Stock: ${Number(p.stock ?? 0)}</span>
+              <span class="product-spec">${escapeHtml(p.brand || "")} · ${escapeHtml(p.category || "")}${sub ? ` · ${escapeHtml(sub)}` : ""} · Stock: ${Number(p.stock ?? 0)}</span>
               <span class="product-price">${formatMoney(p.price)}</span>
             </div>
           </div>
@@ -198,23 +210,34 @@ clearImageBtn?.addEventListener("click", () => {
 
 productForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const id = editIdInput.value || `prod_${Date.now()}`;
+  const id = editIdInput.value || `p_${Date.now()}`;
+  const subVal = document.getElementById("prodSubSection").value.trim();
+  const existing = products.find((item) => item.id === id);
+
   const payload = {
+    id,
     name: document.getElementById("prodName").value.trim(),
     brand: document.getElementById("prodBrand").value.trim(),
     category: document.getElementById("prodCategory").value,
-    subSection: document.getElementById("prodSubSection").value.trim(),
+    subCategory: subVal,
+    subSection: subVal,
     spec: document.getElementById("prodSpec").value.trim(),
     price: Number(document.getElementById("prodPrice").value) || 0,
     stock: Number(document.getElementById("prodStock").value) || 0,
     badge: document.getElementById("prodBadge").value.trim() || "Bajo pedido",
     image: currentImageData || imageUrlInput.value.trim() || "logo/logo.png",
     atTop: Boolean(document.getElementById("prodAtTop").checked),
+    order: existing?.order ?? -1,
     updatedAt: Date.now()
   };
 
-  await setDoc(doc(productsCol, id), payload, { merge: true });
-  resetForm();
+  try {
+    await setDoc(doc(productsCol, id), payload, { merge: true });
+    resetForm();
+  } catch (err) {
+    console.error("[Admin] Error guardando:", err);
+    alert("No se pudo guardar: " + err.message);
+  }
 });
 
 listEl?.addEventListener("click", async (e) => {
@@ -229,7 +252,7 @@ listEl?.addEventListener("click", async (e) => {
     document.getElementById("prodName").value = prod.name || "";
     document.getElementById("prodBrand").value = prod.brand || "";
     document.getElementById("prodCategory").value = prod.category || "Accesorios";
-    document.getElementById("prodSubSection").value = prod.subSection || "";
+    document.getElementById("prodSubSection").value = getSubCat(prod);
     document.getElementById("prodSpec").value = prod.spec || "";
     document.getElementById("prodPrice").value = prod.price ?? 0;
     document.getElementById("prodStock").value = prod.stock ?? 0;
@@ -245,7 +268,12 @@ listEl?.addEventListener("click", async (e) => {
 
   const deleteId = target.dataset.delete;
   if (deleteId && confirm("¿Eliminar este producto del catálogo?")) {
-    await deleteDoc(doc(productsCol, deleteId));
+    try {
+      await deleteDoc(doc(productsCol, deleteId));
+    } catch (err) {
+      console.error("[Admin] Error eliminando:", err);
+      alert("No se pudo eliminar: " + err.message);
+    }
   }
 });
 
