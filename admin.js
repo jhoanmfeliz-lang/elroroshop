@@ -16,7 +16,6 @@ const STORE_CONFIG = {
 };
 
 const SESSION_KEY = "el_roro_admin_auth_v1";
-const CUSTOM_PASS_KEY = "el_roro_admin_pass_v1";
 const COLLECTION_NAME = "products";
 
 const firebaseConfig = window.__FIREBASE_CONFIG__ || {
@@ -42,18 +41,7 @@ const loginForm = document.getElementById("adminLoginForm");
 const userInput = document.getElementById("adminUserInput");
 const passInput = document.getElementById("adminPassInput");
 const authError = document.getElementById("adminAuthError");
-const openPassBtn = document.getElementById("openPasswordModalBtn");
 const lockBtn = document.getElementById("lockAdminBtn");
-
-const passModal = document.getElementById("passwordModal");
-const passBackdrop = document.getElementById("passwordModalBackdrop");
-const closePassModalBtn = document.getElementById("closePasswordModalBtn");
-const changePassForm = document.getElementById("changePasswordForm");
-const currentPassInput = document.getElementById("currentPassInput");
-const newPassInput = document.getElementById("newPassInput");
-const confirmPassInput = document.getElementById("confirmPassInput");
-const changePassError = document.getElementById("changePassError");
-const resetCustomPassBtn = document.getElementById("resetCustomPassBtn");
 
 const productForm = document.getElementById("productForm");
 const formTitle = document.getElementById("adminFormTitle");
@@ -83,17 +71,6 @@ function formatMoney(value) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   })}`;
-}
-
-function getActiveAdminPass() {
-  return localStorage.getItem(CUSTOM_PASS_KEY) || STORE_CONFIG.adminPass;
-}
-
-function setPasswordModal(open) {
-  passModal.hidden = !open;
-  passBackdrop.hidden = !open;
-  changePassError.textContent = "";
-  if (open) changePassForm.reset();
 }
 
 function setPreview(src) {
@@ -127,17 +104,14 @@ function setAuthState(isAuthenticated) {
     sessionStorage.setItem(SESSION_KEY, "1");
     authSection.hidden = true;
     panelContent.hidden = false;
-    openPassBtn.hidden = false;
     lockBtn.hidden = false;
     authError.textContent = "";
     startProductsListener();
   } else {
     sessionStorage.removeItem(SESSION_KEY);
-    setPasswordModal(false);
     stopProductsListener();
     panelContent.hidden = true;
     authSection.hidden = false;
-    openPassBtn.hidden = true;
     lockBtn.hidden = true;
     loginForm?.reset();
   }
@@ -190,41 +164,11 @@ loginForm?.addEventListener("submit", (e) => {
   e.preventDefault();
   const u = (userInput.value || "").trim();
   const p = passInput.value || "";
-  if (u === STORE_CONFIG.adminUser && p === getActiveAdminPass()) {
+  if (u === STORE_CONFIG.adminUser && p === STORE_CONFIG.adminPass) {
     setAuthState(true);
   } else {
     authError.textContent = "Usuario o contraseña incorrectos.";
   }
-});
-
-openPassBtn?.addEventListener("click", () => setPasswordModal(true));
-closePassModalBtn?.addEventListener("click", () => setPasswordModal(false));
-passBackdrop?.addEventListener("click", () => setPasswordModal(false));
-
-changePassForm?.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const currentVal = currentPassInput.value;
-  const nextVal = newPassInput.value;
-  const confirmVal = confirmPassInput.value;
-
-  if (currentVal !== getActiveAdminPass()) {
-    changePassError.textContent = "La contraseña actual no coincide.";
-    return;
-  }
-  if (nextVal !== confirmVal) {
-    changePassError.textContent = "La confirmación no coincide.";
-    return;
-  }
-
-  localStorage.setItem(CUSTOM_PASS_KEY, nextVal);
-  setPasswordModal(false);
-  alert("Contraseña actualizada en este navegador.");
-});
-
-resetCustomPassBtn?.addEventListener("click", () => {
-  localStorage.removeItem(CUSTOM_PASS_KEY);
-  setPasswordModal(false);
-  alert("Se restauró la contraseña base del código.");
 });
 
 lockBtn?.addEventListener("click", () => setAuthState(false));
