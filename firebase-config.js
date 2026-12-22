@@ -1,8 +1,9 @@
 window.__FIREBASE_CONFIG__ = {
-  apiKey: "PEGA_AQUI_TU_API_KEY",
-  authDomain: "PEGA_AQUI_TU_AUTH_DOMAIN",
-  projectId: "PEGA_AQUI_TU_PROJECT_ID",
-  storageBucket: "PEGA_AQUI_TU_STORAGE_BUCKET",
-  messagingSenderId: "PEGA_AQUI_TU_MESSAGING_SENDER_ID",
-  appId: "PEGA_AQUI_TU_APP_ID"
+  apiKey: "AIzaSyDsfsE53hdzEkLYirrzk3QSkm4LKwS8bHA",
+  authDomain: "elroroshop.firebaseapp.com",
+  projectId: "elroroshop",
+  storageBucket: "elroroshop.firebasestorage.app",
+  messagingSenderId: "147592276743",
+  appId: "1:147592276743:web:a6c19b356218102df933a2",
+  measurementId: "G-7V6RNCLKV7"
 };
