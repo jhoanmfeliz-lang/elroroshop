@@ -16,9 +16,9 @@ const STORE_CONFIG = {
 };
 
 const SESSION_KEY = "el_roro_admin_auth_v1";
+const CUSTOM_PASS_KEY = "el_roro_admin_pass_v1";
 const COLLECTION_NAME = "products";
 
-// Reemplaza por tu configuración real de Firebase si aún no está en un archivo aparte
 const firebaseConfig = window.__FIREBASE_CONFIG__ || {
   apiKey: "",
   authDomain: "",
@@ -42,7 +42,18 @@ const loginForm = document.getElementById("adminLoginForm");
 const userInput = document.getElementById("adminUserInput");
 const passInput = document.getElementById("adminPassInput");
 const authError = document.getElementById("adminAuthError");
+const openPassBtn = document.getElementById("openPasswordModalBtn");
 const lockBtn = document.getElementById("lockAdminBtn");
+
+const passModal = document.getElementById("passwordModal");
+const passBackdrop = document.getElementById("passwordModalBackdrop");
+const closePassModalBtn = document.getElementById("closePasswordModalBtn");
+const changePassForm = document.getElementById("changePasswordForm");
+const currentPassInput = document.getElementById("currentPassInput");
+const newPassInput = document.getElementById("newPassInput");
+const confirmPassInput = document.getElementById("confirmPassInput");
+const changePassError = document.getElementById("changePassError");
+const resetCustomPassBtn = document.getElementById("resetCustomPassBtn");
 
 const productForm = document.getElementById("productForm");
 const formTitle = document.getElementById("adminFormTitle");
@@ -58,12 +69,31 @@ const clearImageBtn = document.getElementById("clearImageBtn");
 const exportCodeBtn = document.getElementById("exportCodeBtn");
 const resetCatalogBtn = document.getElementById("resetCatalogBtn");
 
+function escapeHtml(text) {
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function formatMoney(value) {
   const num = Number(value) || 0;
   return `${STORE_CONFIG.currency} ${num.toLocaleString("es-DO", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   })}`;
+}
+
+function getActiveAdminPass() {
+  return localStorage.getItem(CUSTOM_PASS_KEY) || STORE_CONFIG.adminPass;
+}
+
+function setPasswordModal(open) {
+  passModal.hidden = !open;
+  passBackdrop.hidden = !open;
+  changePassError.textContent = "";
+  if (open) changePassForm.reset();
 }
 
 function setPreview(src) {
@@ -97,14 +127,17 @@ function setAuthState(isAuthenticated) {
     sessionStorage.setItem(SESSION_KEY, "1");
     authSection.hidden = true;
     panelContent.hidden = false;
+    openPassBtn.hidden = false;
     lockBtn.hidden = false;
     authError.textContent = "";
     startProductsListener();
   } else {
     sessionStorage.removeItem(SESSION_KEY);
+    setPasswordModal(false);
     stopProductsListener();
     panelContent.hidden = true;
     authSection.hidden = false;
+    openPassBtn.hidden = true;
     lockBtn.hidden = true;
     loginForm?.reset();
   }
@@ -131,16 +164,21 @@ function renderAdminList() {
       return `
         <div class="admin-item">
           <div class="admin-item-left">
-            <img class="admin-item-thumb" src="${thumb}" alt="${p.name || "Producto"}" />
+            <img
+              class="admin-item-thumb"
+              src="${escapeHtml(thumb)}"
+              alt="${escapeHtml(p.name || "Producto")}"
+              onerror="this.onerror=null;this.src='logo/logo.png';"
+            />
             <div class="admin-item-meta">
-              <strong>${p.name || "Sin nombre"}</strong>
-              <span class="product-spec">${p.brand || ""} · ${p.category || ""} · Stock: ${p.stock ?? 0}</span>
+              <strong>${escapeHtml(p.name || "Sin nombre")}</strong>
+              <span class="product-spec">${escapeHtml(p.brand || "")} · ${escapeHtml(p.category || "")} · Stock: ${Number(p.stock ?? 0)}</span>
               <span class="product-price">${formatMoney(p.price)}</span>
             </div>
           </div>
           <div class="admin-item-btns">
-            <button class="secondary-btn small-btn" type="button" data-edit="${p.id}">Editar</button>
-            <button class="danger-btn small-btn" type="button" data-delete="${p.id}">Eliminar</button>
+            <button class="secondary-btn small-btn" type="button" data-edit="${escapeHtml(p.id)}">Editar</button>
+            <button class="danger-btn small-btn" type="button" data-delete="${escapeHtml(p.id)}">Eliminar</button>
           </div>
         </div>
       `;
@@ -152,11 +190,41 @@ loginForm?.addEventListener("submit", (e) => {
   e.preventDefault();
   const u = (userInput.value || "").trim();
   const p = passInput.value || "";
-  if (u === STORE_CONFIG.adminUser && p === STORE_CONFIG.adminPass) {
+  if (u === STORE_CONFIG.adminUser && p === getActiveAdminPass()) {
     setAuthState(true);
   } else {
     authError.textContent = "Usuario o contraseña incorrectos.";
   }
+});
+
+openPassBtn?.addEventListener("click", () => setPasswordModal(true));
+closePassModalBtn?.addEventListener("click", () => setPasswordModal(false));
+passBackdrop?.addEventListener("click", () => setPasswordModal(false));
+
+changePassForm?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const currentVal = currentPassInput.value;
+  const nextVal = newPassInput.value;
+  const confirmVal = confirmPassInput.value;
+
+  if (currentVal !== getActiveAdminPass()) {
+    changePassError.textContent = "La contraseña actual no coincide.";
+    return;
+  }
+  if (nextVal !== confirmVal) {
+    changePassError.textContent = "La confirmación no coincide.";
+    return;
+  }
+
+  localStorage.setItem(CUSTOM_PASS_KEY, nextVal);
+  setPasswordModal(false);
+  alert("Contraseña actualizada en este navegador.");
+});
+
+resetCustomPassBtn?.addEventListener("click", () => {
+  localStorage.removeItem(CUSTOM_PASS_KEY);
+  setPasswordModal(false);
+  alert("Se restauró la contraseña base del código.");
 });
 
 lockBtn?.addEventListener("click", () => setAuthState(false));
@@ -175,7 +243,7 @@ imageFileInput?.addEventListener("change", () => {
 
 imageUrlInput?.addEventListener("input", () => {
   const url = imageUrlInput.value.trim();
-  if (url) setPreview(url);
+  setPreview(url);
 });
 
 clearImageBtn?.addEventListener("click", () => {
@@ -196,7 +264,7 @@ productForm?.addEventListener("submit", async (e) => {
     price: Number(document.getElementById("prodPrice").value) || 0,
     stock: Number(document.getElementById("prodStock").value) || 0,
     badge: document.getElementById("prodBadge").value.trim() || "Bajo pedido",
-    image: currentImageData || imageUrlInput.value.trim() || "",
+    image: currentImageData || imageUrlInput.value.trim() || "logo/logo.png",
     atTop: Boolean(document.getElementById("prodAtTop").checked),
     updatedAt: Date.now()
   };
