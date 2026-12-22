@@ -5,125 +5,81 @@ import {
   onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const STORE_CONFIG = {
-  name: "El Roro Shop",
-  currency: "RD$",
-  phone: "849-620-1648",
-  whatsapp: "18496201648",
-  collectionName: "products",
-  cartKey: "el_roro_cart_v1"
-};
+const WHATSAPP_NUMBER = "18496201648";
+const COLLECTION_NAME = "products";
+const CART_KEY = "el_roro_cart_v1";
 
 const FALLBACK_PRODUCTS = [
   {
-    id: "p-1",
-    name: "Cuatro Libras",
-    brand: "El Roro Shop",
-    category: "General",
-    subCategory: "",
-    spec: "Presentación 4 lb",
-    price: 0,
-    stock: 10,
-    badge: "Bajo pedido",
-    image: "",
-    atTop: true,
-    order: 1,
-    updatedAt: 6
-  },
-  {
-    id: "p-2",
-    name: "212 VIP Women",
-    brand: "Carolina Herrera",
-    category: "Perfumes",
-    subCategory: "",
-    spec: "EDT · 100ml",
-    price: 5200,
-    stock: 5,
-    badge: "Bajo pedido",
-    image: "",
-    atTop: true,
-    order: 2,
-    updatedAt: 5
-  },
-  {
-    id: "p-3",
-    name: "9 AM Coral Pour Femme",
-    brand: "Afnan",
+    id: "fallback-1",
+    name: "Khamrah Lattafa",
+    brand: "Lattafa",
     category: "Perfumes",
     subCategory: "",
     spec: "EDP · 100ml",
-    price: 2800,
+    price: 2650,
     stock: 5,
-    badge: "Bajo pedido",
-    image: "",
-    atTop: false,
-    order: 3,
-    updatedAt: 4
-  },
-  {
-    id: "p-4",
-    name: "9 AM Dive EDP",
-    brand: "Afnan",
-    category: "Perfumes",
-    subCategory: "",
-    spec: "EDP · 100ml",
-    price: 2800,
-    stock: 5,
-    badge: "Bajo pedido",
-    image: "",
-    atTop: false,
-    order: 4,
-    updatedAt: 3
+    badge: "Disponible",
+    image: "logo/logo.png",
+    atTop: true,
+    order: 0,
+    updatedAt: 0
   }
 ];
 
-const firebaseConfig = window.__FIREBASE_CONFIG__ || {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
-};
-
+const firebaseConfig = window.__FIREBASE_CONFIG__ || {};
 const hasFirebaseConfig = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
-let db = null;
 
+let db = null;
 if (hasFirebaseConfig) {
   const app = initializeApp(firebaseConfig);
   db = getFirestore(app);
 }
 
-let catalogProducts = [...FALLBACK_PRODUCTS];
-let cart = loadCart();
-let selectedCategory = "Todo";
-let selectedBrand = "Todo";
-let searchQuery = "";
-let sortMode = "default";
-
-const searchInput = document.getElementById("searchInput");
-const categoryChips = document.getElementById("categoryChips");
-const brandChips = document.getElementById("brandChips");
-const sortSelect = document.getElementById("sortSelect");
-const resultsCount = document.getElementById("resultsCount");
-const catalogSections = document.getElementById("catalogSections");
-const whatsappLink = document.getElementById("whatsappLink");
-const phoneDisplay = document.getElementById("phoneDisplay");
-
+const statusPill = document.getElementById("statusPill");
+const openCartBtn = document.getElementById("openCartBtn");
 const cartCountEl = document.getElementById("cartCount");
+const whatsappLink = document.getElementById("whatsappLink");
+const searchInput = document.getElementById("searchInput");
+const categoryChipsEl = document.getElementById("categoryChips");
+const brandChipsEl = document.getElementById("brandChips");
+const resultsCountEl = document.getElementById("resultsCount");
+const sortSelect = document.getElementById("sortSelect");
+const catalogSectionsEl = document.getElementById("catalogSections");
+
+const cartBackdrop = document.getElementById("cartBackdrop");
+const cartDrawer = document.getElementById("cartDrawer");
+const closeCartBtn = document.getElementById("closeCartBtn");
 const cartItemsEl = document.getElementById("cartItems");
 const cartSubtotalEl = document.getElementById("cartSubtotal");
-const openCartBtn = document.getElementById("openCartBtn");
-const closeCartBtn = document.getElementById("closeCartBtn");
-const cartDrawer = document.getElementById("cartDrawer");
-const cartBackdrop = document.getElementById("cartBackdrop");
 const customerNameInput = document.getElementById("customerName");
 const deliveryNoteInput = document.getElementById("deliveryNote");
 const sendWhatsappBtn = document.getElementById("sendWhatsappBtn");
 const copyOrderBtn = document.getElementById("copyOrderBtn");
 
-function getSubCat(p) {
-  return String(p.subCategory || p.subSection || "").trim();
+let allProducts = [];
+let activeCategory = "Todos";
+let activeBrand = "Todas";
+let searchQuery = "";
+let sortMode = sortSelect?.value || "default";
+let cart = loadCart();
+
+if (whatsappLink) {
+  whatsappLink.href = `https://wa.me/${WHATSAPP_NUMBER}`;
+}
+
+function loadCart() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCart() {
+  localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  renderCartBadge();
 }
 
 function escapeHtml(text) {
@@ -136,271 +92,261 @@ function escapeHtml(text) {
 
 function formatMoney(value) {
   const num = Number(value) || 0;
-  return `${STORE_CONFIG.currency} ${num.toLocaleString("es-DO", {
+  return `RD$ ${num.toLocaleString("es-DO", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   })}`;
 }
 
-function loadCart() {
-  try {
-    const raw = localStorage.getItem(STORE_CONFIG.cartKey);
-    const parsed = raw ? JSON.parse(raw) : {};
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveCart() {
-  localStorage.setItem(STORE_CONFIG.cartKey, JSON.stringify(cart));
-}
-
-function getCartQty(productId) {
-  return Number(cart[productId]?.qty) || 0;
-}
-
-function addToCart(product) {
-  const current = cart[product.id];
-  const maxStock = Number.isFinite(Number(product.stock)) ? Math.max(0, Number(product.stock)) : 999;
-  const nextQty = (current?.qty || 0) + 1;
-  if (maxStock > 0 && nextQty > maxStock) return;
-
-  cart[product.id] = {
-    id: product.id,
-    name: product.name || "Producto",
-    brand: product.brand || "",
-    price: Number(product.price) || 0,
-    image: product.image || "",
-    qty: nextQty
+function normalizeProduct(docId, data) {
+  const sub = String(data.subCategory || data.subSection || "").trim();
+  return {
+    id: docId,
+    name: String(data.name || "Producto").trim(),
+    brand: String(data.brand || "El Roro Shop").trim(),
+    category: String(data.category || "General").trim(),
+    subCategory: sub,
+    spec: String(data.spec || "").trim(),
+    price: Number(data.price) || 0,
+    stock: Number(data.stock) || 0,
+    badge: String(data.badge || "").trim(),
+    image: String(data.image || "").trim(),
+    atTop: Boolean(data.atTop),
+    order: Number.isFinite(Number(data.order)) ? Number(data.order) : 999,
+    updatedAt: Number(data.updatedAt) || 0
   };
-  saveCart();
-  renderAll();
-}
-
-function changeCartQty(productId, delta) {
-  const item = cart[productId];
-  if (!item) return;
-  const nextQty = (Number(item.qty) || 0) + delta;
-  if (nextQty <= 0) {
-    delete cart[productId];
-  } else {
-    item.qty = nextQty;
-  }
-  saveCart();
-  renderAll();
 }
 
 function sortProducts(list) {
   const copy = [...list];
-  if (sortMode === "name-asc") {
-    return copy.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "es"));
-  }
-  if (sortMode === "price-asc") {
-    return copy.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
-  }
-  if (sortMode === "price-desc") {
-    return copy.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
-  }
+  if (sortMode === "price-asc") return copy.sort((a, b) => a.price - b.price);
+  if (sortMode === "price-desc") return copy.sort((a, b) => b.price - a.price);
+  if (sortMode === "name-asc") return copy.sort((a, b) => a.name.localeCompare(b.name, "es"));
+
   return copy.sort((a, b) => {
-    const topDiff = Number(Boolean(b.atTop)) - Number(Boolean(a.atTop));
+    const topDiff = Number(b.atTop) - Number(a.atTop);
     if (topDiff !== 0) return topDiff;
-    const updDiff = (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0);
-    if (updDiff !== 0) return updDiff;
-    return (Number(a.order) || 0) - (Number(b.order) || 0);
+    if (a.order !== b.order) return a.order - b.order;
+    return b.updatedAt - a.updatedAt;
   });
+}
+
+function renderChips() {
+  const categories = ["Todos", ...new Set(allProducts.map((p) => p.category).filter(Boolean))];
+  const brands = ["Todas", ...new Set(allProducts.map((p) => p.brand).filter(Boolean))];
+
+  if (categoryChipsEl) {
+    categoryChipsEl.innerHTML = categories
+      .map(
+        (cat) =>
+          `<button class="chip ${cat === activeCategory ? "active" : ""}" type="button" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
+      )
+      .join("");
+  }
+
+  if (brandChipsEl) {
+    brandChipsEl.innerHTML = brands
+      .map(
+        (brand) =>
+          `<button class="chip ${brand === activeBrand ? "active" : ""}" type="button" data-brand="${escapeHtml(brand)}">${escapeHtml(brand)}</button>`
+      )
+      .join("");
+  }
 }
 
 function getFilteredProducts() {
   const q = searchQuery.trim().toLowerCase();
-  const filtered = catalogProducts.filter((p) => {
-    const matchesCategory =
-      selectedCategory === "Todo" ||
-      String(p.category || "General").toLowerCase() === selectedCategory.toLowerCase();
-    if (!matchesCategory) return false;
-
-    const matchesBrand =
-      selectedBrand === "Todo" ||
-      String(p.brand || "General").toLowerCase() === selectedBrand.toLowerCase();
-    if (!matchesBrand) return false;
-
+  return allProducts.filter((p) => {
+    if (activeCategory !== "Todos" && p.category.toLowerCase() !== activeCategory.toLowerCase()) {
+      return false;
+    }
+    if (activeBrand !== "Todas" && p.brand.toLowerCase() !== activeBrand.toLowerCase()) {
+      return false;
+    }
     if (!q) return true;
-    const haystack = [p.name, p.brand, p.category, getSubCat(p), p.spec, p.badge]
-      .filter(Boolean)
-      .join(" ")
-      .toLowerCase();
-    return haystack.includes(q);
+    const hay = `${p.name} ${p.brand} ${p.category} ${p.subCategory} ${p.spec}`.toLowerCase();
+    return hay.includes(q);
   });
-  return sortProducts(filtered);
 }
 
-function renderChips() {
-  const total = catalogProducts.length;
-  const catCounts = new Map();
-  const brandCounts = new Map();
-
-  for (const p of catalogProducts) {
-    const cat = String(p.category || "General").trim() || "General";
-    const brand = String(p.brand || "General").trim() || "General";
-    catCounts.set(cat, (catCounts.get(cat) || 0) + 1);
-    brandCounts.set(brand, (brandCounts.get(brand) || 0) + 1);
-  }
-
-  const orderedCats = ["General", "Perfumes", "Accesorios"];
-  const allCats = [
-    ...orderedCats.filter((c) => catCounts.has(c)),
-    ...Array.from(catCounts.keys()).filter((c) => !orderedCats.includes(c))
-  ];
-
-  categoryChips.innerHTML = [
-    `<button class="chip ${selectedCategory === "Todo" ? "active" : ""}" type="button" data-category="Todo">Todo · ${total}</button>`,
-    ...allCats.map((cat) => {
-      const active = selectedCategory.toLowerCase() === cat.toLowerCase() ? "active" : "";
-      return `<button class="chip ${active}" type="button" data-category="${escapeHtml(cat)}">${escapeHtml(cat)} · ${catCounts.get(cat)}</button>`;
-    })
-  ].join("");
-
-  brandChips.innerHTML = [
-    `<button class="chip ${selectedBrand === "Todo" ? "active" : ""}" type="button" data-brand="Todo">Todo · ${total}</button>`,
-    ...Array.from(brandCounts.entries()).map(([brand, count]) => {
-      const active = selectedBrand.toLowerCase() === brand.toLowerCase() ? "active" : "";
-      return `<button class="chip ${active}" type="button" data-brand="${escapeHtml(brand)}">${escapeHtml(brand)} · ${count}</button>`;
-    })
-  ].join("");
-}
-
-function renderProductCard(product) {
-  const qty = getCartQty(product.id);
-  const stock = Number(product.stock ?? 1);
-  const soldOut = stock <= 0;
-  const brandLabel = product.brand || "El Roro Shop";
-  const hasImage = Boolean(String(product.image || "").trim());
-
-  const thumbHtml = hasImage
-    ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name || "Producto")}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\\'thumb-placeholder\\'>${escapeHtml(brandLabel)}</span>';" />`
-    : `<span class="thumb-placeholder">${escapeHtml(brandLabel)}</span>`;
-
-  let actionHtml = "";
-  if (soldOut) {
-    actionHtml = `<button class="secondary-btn" type="button" disabled>Agotado</button>`;
-  } else if (qty > 0) {
-    actionHtml = `
-      <div class="qty-control">
-        <button type="button" data-dec="${escapeHtml(product.id)}" aria-label="Restar">−</button>
-        <span>${qty}</span>
-        <button type="button" data-inc="${escapeHtml(product.id)}" aria-label="Sumar">+</button>
-      </div>
-    `;
-  } else {
-    actionHtml = `<button class="add-btn" type="button" data-add="${escapeHtml(product.id)}">+ Agregar</button>`;
-  }
+function renderCard(p) {
+  const inCart = cart.find((item) => item.id === p.id);
+  const qty = inCart ? inCart.qty : 0;
+  const imgSrc = p.image || "logo/logo.png";
+  const subText = p.subCategory ? ` · ${escapeHtml(p.subCategory)}` : "";
 
   return `
     <article class="product-card">
       <div>
-        ${product.badge ? `<span class="badge-tag">${escapeHtml(product.badge)}</span>` : ""}
-        <div class="product-thumb">${thumbHtml}</div>
-        <div class="product-brand-upper">${escapeHtml(brandLabel)}</div>
-        <h3 class="product-title">${escapeHtml(product.name || "Producto")}</h3>
-        <p class="product-spec">${escapeHtml(product.spec || getSubCat(product) || "")}</p>
+        ${p.badge ? `<span class="badge-tag">${escapeHtml(p.badge)}</span>` : ""}
+        <div class="product-thumb">
+          <img
+            src="${escapeHtml(imgSrc)}"
+            alt="${escapeHtml(p.name)}"
+            loading="lazy"
+            onerror="this.onerror=null;this.src='logo/logo.png';"
+          />
+        </div>
+        <div class="product-brand-upper">${escapeHtml(p.brand)}${subText}</div>
+        <h3 class="product-title">${escapeHtml(p.name)}</h3>
+        ${p.spec ? `<p class="product-spec">${escapeHtml(p.spec)}</p>` : ""}
       </div>
+
       <div>
-        <p class="product-price">${formatMoney(product.price)}</p>
-        ${actionHtml}
+        <p class="product-price">${formatMoney(p.price)}</p>
+        ${
+          qty > 0
+            ? `
+              <div class="qty-control">
+                <button type="button" data-dec="${escapeHtml(p.id)}">−</button>
+                <span>${qty} en carrito</span>
+                <button type="button" data-inc="${escapeHtml(p.id)}">+</button>
+              </div>
+            `
+            : `<button class="add-btn" type="button" data-add="${escapeHtml(p.id)}">Agregar al carrito</button>`
+        }
       </div>
     </article>
   `;
 }
 
 function renderCatalog() {
-  const items = getFilteredProducts();
-  resultsCount.textContent = `${items.length} ${items.length === 1 ? "producto" : "productos"}`;
+  const filtered = sortProducts(getFilteredProducts());
 
-  if (!items.length) {
-    catalogSections.innerHTML = `
-      <div class="product-card">
-        <p class="product-spec">No se encontraron productos con ese filtro.</p>
-      </div>
-    `;
+  if (resultsCountEl) {
+    resultsCountEl.textContent = `${filtered.length} ${filtered.length === 1 ? "producto" : "productos"}`;
+  }
+
+  if (!catalogSectionsEl) return;
+
+  if (!filtered.length) {
+    catalogSectionsEl.innerHTML = `<p class="product-spec">No hay productos que coincidan con el filtro.</p>`;
     return;
   }
 
-  catalogSections.innerHTML = `
-    <section>
-      <div class="catalog-grid">
-        ${items.map(renderProductCard).join("")}
-      </div>
-    </section>
-  `;
-}
-
-function buildOrderMessage() {
-  const entries = Object.values(cart);
-  const lines = ["Hola *El Roro Shop*, quiero hacer este pedido:"];
-  let subtotal = 0;
-
-  for (const item of entries) {
-    const lineTotal = (Number(item.price) || 0) * (Number(item.qty) || 0);
-    subtotal += lineTotal;
-    lines.push(`• ${item.qty}x ${item.name} (${item.brand || "General"}) — ${formatMoney(lineTotal)}`);
+  const grouped = new Map();
+  for (const p of filtered) {
+    const key = p.category || "General";
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(p);
   }
 
-  lines.push(`Subtotal: *${formatMoney(subtotal)}*`);
-  const name = customerNameInput?.value.trim();
-  const note = deliveryNoteInput?.value.trim();
-  if (name) lines.push(`Cliente: ${name}`);
-  if (note) lines.push(`Entrega/Nota: ${note}`);
-
-  return lines.join("\n");
-}
-
-function renderCart() {
-  const entries = Object.values(cart);
-  const totalQty = entries.reduce((acc, item) => acc + (Number(item.qty) || 0), 0);
-  const subtotal = entries.reduce((acc, item) => acc + (Number(item.price) || 0) * (Number(item.qty) || 0), 0);
-
-  cartCountEl.textContent = String(totalQty);
-  cartSubtotalEl.textContent = formatMoney(subtotal);
-
-  if (!entries.length) {
-    cartItemsEl.innerHTML = `<p class="product-spec">Tu pedido está vacío. Agrega productos desde el catálogo.</p>`;
-    return;
-  }
-
-  cartItemsEl.innerHTML = entries
-    .map((item) => `
-      <div class="cart-item">
-        <div style="min-width:0;">
-          <strong style="display:block;font-size:13px;">${escapeHtml(item.name)}</strong>
-          <span class="product-spec">${formatMoney(item.price)} c/u</span>
-        </div>
-        <div class="qty-control">
-          <button type="button" data-cart-dec="${escapeHtml(item.id)}">−</button>
-          <span>${item.qty}</span>
-          <button type="button" data-cart-inc="${escapeHtml(item.id)}">+</button>
-        </div>
-      </div>
-    `)
+  catalogSectionsEl.innerHTML = [...grouped.entries()]
+    .map(
+      ([sectionName, items]) => `
+        <section>
+          <div class="section-header">
+            <h2 class="section-title">${escapeHtml(sectionName)}</h2>
+            <span class="section-count">${items.length}</span>
+          </div>
+          <div class="catalog-grid">
+            ${items.map(renderCard).join("")}
+          </div>
+        </section>
+      `
+    )
     .join("");
 }
 
-function renderAll() {
+function renderCartBadge() {
+  const totalQty = cart.reduce((acc, item) => acc + (Number(item.qty) || 0), 0);
+  if (cartCountEl) cartCountEl.textContent = String(totalQty);
+}
+
+function renderCartDrawer() {
+  if (!cartItemsEl || !cartSubtotalEl) return;
+
+  if (!cart.length) {
+    cartItemsEl.innerHTML = `<p class="product-spec">Tu carrito está vacío.</p>`;
+    cartSubtotalEl.textContent = formatMoney(0);
+    return;
+  }
+
+  let subtotal = 0;
+  cartItemsEl.innerHTML = cart
+    .map((item) => {
+      const lineTotal = (Number(item.price) || 0) * (Number(item.qty) || 0);
+      subtotal += lineTotal;
+      return `
+        <div class="cart-item">
+          <div>
+            <strong style="display:block;font-size:13px;">${escapeHtml(item.name)}</strong>
+            <span class="product-spec">${item.qty} × ${formatMoney(item.price)}</span>
+          </div>
+          <div class="qty-control">
+            <button type="button" data-dec="${escapeHtml(item.id)}">−</button>
+            <button type="button" data-inc="${escapeHtml(item.id)}">+</button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  cartSubtotalEl.textContent = formatMoney(subtotal);
+}
+
+function openCart() {
+  renderCartDrawer();
+  if (cartBackdrop) cartBackdrop.hidden = false;
+  if (cartDrawer) cartDrawer.hidden = false;
+}
+
+function closeCart() {
+  if (cartBackdrop) cartBackdrop.hidden = true;
+  if (cartDrawer) cartDrawer.hidden = true;
+}
+
+function changeQty(productId, delta) {
+  const prod = allProducts.find((p) => p.id === productId);
+  const existing = cart.find((item) => item.id === productId);
+
+  if (!existing && delta > 0 && prod) {
+    cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1 });
+  } else if (existing) {
+    existing.qty += delta;
+    if (existing.qty <= 0) {
+      cart = cart.filter((item) => item.id !== productId);
+    }
+  }
+
+  saveCart();
+  renderCatalog();
+  renderCartDrawer();
+}
+
+function buildOrderMessage() {
+  const name = (customerNameInput?.value || "").trim();
+  const note = (deliveryNoteInput?.value || "").trim();
+  const lines = cart.map(
+    (i) => `• ${i.qty}x ${i.name} (${formatMoney(i.price * i.qty)})`
+  );
+  const total = cart.reduce((acc, i) => acc + i.price * i.qty, 0);
+  return [
+    "Hola El Roro Shop, quiero hacer este pedido:",
+    name ? `Cliente: ${name}` : null,
+    note ? `Entrega/Nota: ${note}` : null,
+    ...lines,
+    `Total: ${formatMoney(total)}`
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+categoryChipsEl?.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-cat]");
+  if (!btn) return;
+  activeCategory = btn.dataset.cat;
   renderChips();
   renderCatalog();
-  renderCart();
-}
+});
 
-function setCartOpen(open) {
-  cartDrawer.hidden = !open;
-  cartBackdrop.hidden = !open;
-}
-
-setCartOpen(false);
-
-if (phoneDisplay) phoneDisplay.textContent = STORE_CONFIG.phone;
-if (whatsappLink) {
-  whatsappLink.href = `https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent("Hola El Roro Shop, quiero consultar el catálogo.")}`;
-}
+brandChipsEl?.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-brand]");
+  if (!btn) return;
+  activeBrand = btn.dataset.brand;
+  renderChips();
+  renderCatalog();
+});
 
 searchInput?.addEventListener("input", (e) => {
   searchQuery = e.target.value || "";
@@ -412,83 +358,65 @@ sortSelect?.addEventListener("change", (e) => {
   renderCatalog();
 });
 
-categoryChips?.addEventListener("click", (e) => {
-  const chip = e.target.closest("[data-category]");
-  if (!chip) return;
-  selectedCategory = chip.dataset.category || "Todo";
-  renderAll();
-});
-
-brandChips?.addEventListener("click", (e) => {
-  const chip = e.target.closest("[data-brand]");
-  if (!chip) return;
-  selectedBrand = chip.dataset.brand || "Todo";
-  renderAll();
-});
-
-catalogSections?.addEventListener("click", (e) => {
+catalogSectionsEl?.addEventListener("click", (e) => {
   const btn = e.target.closest("button");
   if (!btn) return;
-  const addId = btn.dataset.add;
-  const incId = btn.dataset.inc;
-  const decId = btn.dataset.dec;
-
-  if (addId) {
-    const product = catalogProducts.find((p) => p.id === addId);
-    if (product) addToCart(product);
-  } else if (incId) {
-    changeCartQty(incId, 1);
-  } else if (decId) {
-    changeCartQty(decId, -1);
-  }
+  if (btn.dataset.add) changeQty(btn.dataset.add, 1);
+  if (btn.dataset.inc) changeQty(btn.dataset.inc, 1);
+  if (btn.dataset.dec) changeQty(btn.dataset.dec, -1);
 });
 
 cartItemsEl?.addEventListener("click", (e) => {
   const btn = e.target.closest("button");
   if (!btn) return;
-  const incId = btn.dataset.cartInc;
-  const decId = btn.dataset.cartDec;
-  if (incId) changeCartQty(incId, 1);
-  if (decId) changeCartQty(decId, -1);
+  if (btn.dataset.inc) changeQty(btn.dataset.inc, 1);
+  if (btn.dataset.dec) changeQty(btn.dataset.dec, -1);
 });
 
-openCartBtn?.addEventListener("click", () => setCartOpen(true));
-closeCartBtn?.addEventListener("click", () => setCartOpen(false));
-cartBackdrop?.addEventListener("click", () => setCartOpen(false));
+openCartBtn?.addEventListener("click", openCart);
+closeCartBtn?.addEventListener("click", closeCart);
+cartBackdrop?.addEventListener("click", closeCart);
 
 sendWhatsappBtn?.addEventListener("click", () => {
-  if (!Object.keys(cart).length) {
-    alert("Agrega al menos un producto antes de enviar el pedido.");
-    return;
-  }
-  const url = `https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent(buildOrderMessage())}`;
-  window.open(url, "_blank", "noopener,noreferrer");
+  if (!cart.length) return;
+  const msg = buildOrderMessage();
+  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
 });
 
 copyOrderBtn?.addEventListener("click", async () => {
-  if (!Object.keys(cart).length) {
-    alert("Tu pedido está vacío.");
-    return;
-  }
+  if (!cart.length) return;
   await navigator.clipboard?.writeText(buildOrderMessage());
-  alert("Resumen del pedido copiado.");
+  copyOrderBtn.textContent = "Resumen copiado";
+  setTimeout(() => {
+    copyOrderBtn.textContent = "Copiar resumen";
+  }, 1600);
 });
 
-renderAll();
+renderCartBadge();
 
-if (db) {
+if (!db) {
+  allProducts = FALLBACK_PRODUCTS;
+  if (statusPill) statusPill.textContent = "Catálogo local";
+  renderChips();
+  renderCatalog();
+} else {
+  if (statusPill) statusPill.textContent = "Sincronizando...";
   onSnapshot(
-    collection(db, STORE_CONFIG.collectionName),
+    collection(db, COLLECTION_NAME),
     (snap) => {
-      if (!snap.empty) {
-        catalogProducts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      allProducts = snap.docs.map((d) => normalizeProduct(d.id, d.data()));
+      if (statusPill) {
+        statusPill.textContent = allProducts.length ? "En vivo" : "Sin productos";
       }
-      renderAll();
+      renderChips();
+      renderCatalog();
     },
     (err) => {
-      console.error("[El Roro Shop] Error Firestore:", err);
-      catalogProducts = [...FALLBACK_PRODUCTS];
-      renderAll();
+      console.error("[El Roro Shop] Error leyendo Firestore:", err);
+      allProducts = FALLBACK_PRODUCTS;
+      if (statusPill) statusPill.textContent = "Error de sync";
+      renderChips();
+      renderCatalog();
     }
   );
 }

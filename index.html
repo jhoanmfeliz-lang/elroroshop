@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>El Roro Shop · Catálogo</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261222d" />
 </head>
 <body>
   <header class="topbar">
@@ -14,7 +14,8 @@
           src="logo/logo.png"
           alt="El Roro Shop"
           class="brand-logo"
-          onerror="this.remove();"
+          data-fallback-src="./logo.png"
+          onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.fallbackSrc;}else{this.remove();}"
         />
         <span class="brand-fallback">R</span>
       </div>
@@ -25,7 +26,7 @@
     </div>
 
     <div class="actions">
-      <span class="status-pill">Abierto hoy</span>
+      <span id="statusPill" class="status-pill">Abierto hoy</span>
       <button id="openCartBtn" class="cart-pill" type="button">
         Tu pedido ( <span id="cartCount">0</span> )
       </button>
@@ -39,7 +40,7 @@
       <div class="hero-badges">
         <span class="hero-badge">Abierto hoy hasta 11:50 p. m.</span>
         <span class="hero-badge">Virtual · Envíos y coordinaciones</span>
-        <a id="whatsappLink" class="hero-badge hero-link" href="#" target="_blank" rel="noopener noreferrer">
+        <a id="whatsappLink" class="hero-badge hero-link" href="https://wa.me/18496201648" target="_blank" rel="noopener noreferrer">
           <span id="phoneDisplay">849-620-1648</span>
         </a>
       </div>
