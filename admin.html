@@ -31,15 +31,53 @@
   </header>
 
   <main class="container">
-    <section id="adminAuthSection" class="hero-card">
-      <h2>Iniciar sesión</h2>
-      <p class="hero-subtitle">Acceso administrativo para sincronizar el catálogo en Firestore.</p>
-      <form id="adminLoginForm" class="admin-form-grid">
-        <input id="adminUserInput" type="text" placeholder="Usuario" autocomplete="username" required />
-        <input id="adminPassInput" type="password" placeholder="Contraseña" autocomplete="current-password" required />
-        <button class="add-btn" type="submit">Entrar</button>
-        <p id="adminAuthError" class="product-spec" style="color:#fca5a5;"></p>
-      </form>
+    <section id="adminAuthSection" class="auth-shell">
+      <div class="auth-card">
+        <div class="auth-header">
+          <div class="auth-badge">R</div>
+          <div>
+            <h2>Panel Admin</h2>
+            <p>Inicia sesión para gestionar el catálogo de El Roro Shop.</p>
+          </div>
+        </div>
+
+        <form id="adminLoginForm" class="auth-form">
+          <label class="admin-field">
+            <span>Usuario</span>
+            <input
+              id="adminUserInput"
+              type="text"
+              placeholder="Roroshop"
+              autocomplete="username"
+              required
+            />
+          </label>
+
+          <label class="admin-field">
+            <span>Contraseña</span>
+            <div class="password-wrap">
+              <input
+                id="adminPassInput"
+                type="password"
+                placeholder="••••••••"
+                autocomplete="current-password"
+                required
+              />
+              <button
+                id="togglePassBtn"
+                class="password-toggle"
+                type="button"
+                aria-label="Mostrar contraseña"
+              >
+                Ver
+              </button>
+            </div>
+          </label>
+
+          <button class="add-btn auth-submit" type="submit">Entrar al panel</button>
+          <p id="adminAuthError" class="auth-error" role="alert"></p>
+        </form>
+      </div>
     </section>
 
     <section id="adminPanelContent" hidden>
