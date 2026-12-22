@@ -29,6 +29,21 @@ const FALLBACK_PRODUCTS = [
     atTop: true,
     order: 0,
     updatedAt: 1
+  },
+  {
+    id: "sample-2",
+    name: "Cable USB-C Carga Rápida",
+    brand: "Genérico",
+    category: "Accesorios",
+    subCategory: "Cables",
+    spec: "2M · 60W",
+    price: 650,
+    stock: 10,
+    badge: "Disponible",
+    image: "logo/logo.png",
+    atTop: false,
+    order: 1,
+    updatedAt: 0
   }
 ];
 
@@ -49,7 +64,7 @@ if (hasFirebaseConfig) {
   db = getFirestore(app);
 }
 
-let catalogProducts = [];
+let catalogProducts = [...FALLBACK_PRODUCTS];
 let cart = loadCart();
 let selectedCategory = "Todos";
 let searchQuery = "";
@@ -356,6 +371,8 @@ function setCartOpen(open) {
   cartBackdrop.hidden = !open;
 }
 
+setCartOpen(false);
+
 if (phoneDisplay) phoneDisplay.textContent = STORE_CONFIG.phone;
 if (whatsappLink) {
   whatsappLink.href = `https://wa.me/${STORE_CONFIG.whatsapp}?text=${encodeURIComponent("Hola El Roro Shop, quiero consultar el catálogo.")}`;
@@ -426,20 +443,21 @@ copyOrderBtn?.addEventListener("click", async () => {
   alert("Resumen del pedido copiado.");
 });
 
+renderAll();
+
 if (db) {
   onSnapshot(
     collection(db, STORE_CONFIG.collectionName),
     (snap) => {
-      catalogProducts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (!snap.empty) {
+        catalogProducts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      }
       renderAll();
     },
     (err) => {
       console.error("[El Roro Shop] Error Firestore:", err);
-      catalogProducts = FALLBACK_PRODUCTS;
+      catalogProducts = [...FALLBACK_PRODUCTS];
       renderAll();
     }
   );
-} else {
-  catalogProducts = FALLBACK_PRODUCTS;
-  renderAll();
 }
