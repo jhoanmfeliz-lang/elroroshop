@@ -642,6 +642,10 @@ a.meta-item:hover {
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .secondary-btn:hover {
