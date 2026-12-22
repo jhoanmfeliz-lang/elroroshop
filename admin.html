@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>El Roro Shop · Admin</title>
-  <link rel="stylesheet" href="styles.css?v=20261222" />
+  <link rel="stylesheet" href="styles.css?v=20261222c" />
 </head>
 <body>
   <header class="topbar">
@@ -14,7 +14,8 @@
           src="logo/logo.png"
           alt="El Roro Shop"
           class="brand-logo"
-          onerror="this.remove();"
+          data-fallback-src="./logo.png"
+          onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.fallbackSrc;}else{this.remove();}"
         />
         <span class="brand-fallback">R</span>
       </div>
@@ -34,27 +35,40 @@
     <section id="adminAuthSection" class="auth-shell">
       <div class="auth-card">
         <div class="auth-header">
-          <div class="auth-badge">R</div>
-          <div>
-            <h2>Panel Admin</h2>
-            <p>Inicia sesión para gestionar el catálogo de El Roro Shop.</p>
+          <div class="auth-badge" aria-hidden="true">
+            <img
+              id="authLogoImg"
+              src="logo/logo.png"
+              alt="Logo El Roro Shop"
+              class="auth-logo"
+              data-fallback-src="./logo.png"
+              onerror="if(!this.dataset.tried){this.dataset.tried='1';this.src=this.dataset.fallbackSrc;}else{this.remove();}"
+            />
+            <span class="auth-fallback">R</span>
+          </div>
+
+          <span class="auth-pill">🔒 ÁREA PROTEGIDA</span>
+
+          <div class="auth-title-group">
+            <h2>ACCESO ADMINISTRATIVO</h2>
+            <p>EL RORO SHOP</p>
           </div>
         </div>
 
         <form id="adminLoginForm" class="auth-form">
-          <label class="admin-field">
-            <span>Usuario</span>
+          <label class="admin-field auth-label">
+            <span>USUARIO</span>
             <input
               id="adminUserInput"
               type="text"
-              placeholder="Roroshop"
+              placeholder="Ingresa tu usuario"
               autocomplete="username"
               required
             />
           </label>
 
-          <label class="admin-field">
-            <span>Contraseña</span>
+          <label class="admin-field auth-label">
+            <span>CONTRASEÑA</span>
             <div class="password-wrap">
               <input
                 id="adminPassInput"
@@ -74,7 +88,7 @@
             </div>
           </label>
 
-          <button class="add-btn auth-submit" type="submit">Entrar al panel</button>
+          <button class="add-btn auth-submit" type="submit">INICIAR SESIÓN</button>
           <p id="adminAuthError" class="auth-error" role="alert"></p>
         </form>
       </div>
