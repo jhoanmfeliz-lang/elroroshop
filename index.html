@@ -9,31 +9,57 @@
 <body>
   <header class="topbar">
     <div class="brand-wrap">
-      <img src="logo/logo.png" alt="El Roro Shop" class="brand-logo" />
-      <div>
+      <div class="brand-mark" aria-hidden="true">
+        <img
+          src="logo/logo.png"
+          alt="El Roro Shop"
+          class="brand-logo"
+          onerror="this.remove();"
+        />
+        <span class="brand-fallback">R</span>
+      </div>
+      <div class="brand-meta">
         <h1>El Roro Shop</h1>
-        <p id="phoneDisplay">849-620-1648</p>
+        <p>Virtual</p>
       </div>
     </div>
+
     <div class="actions">
-      <a id="whatsappLink" class="secondary-btn" href="#" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-      <button id="openCartBtn" class="add-btn" type="button">
-        Pedido (<span id="cartCount">0</span>)
+      <span class="status-pill">Abierto hoy</span>
+      <button id="openCartBtn" class="cart-pill" type="button">
+        Tu pedido ( <span id="cartCount">0</span> )
       </button>
     </div>
   </header>
 
   <main class="container">
+    <section class="hero-card">
+      <h2>El Roro Shop</h2>
+      <p class="hero-subtitle">Catálogo virtual para consultas y pedidos rápidos por WhatsApp.</p>
+      <div class="hero-badges">
+        <span class="hero-badge">Abierto hoy hasta 11:50 p. m.</span>
+        <span class="hero-badge">Virtual · Envíos y coordinaciones</span>
+        <a id="whatsappLink" class="hero-badge hero-link" href="#" target="_blank" rel="noopener noreferrer">
+          <span id="phoneDisplay">849-620-1648</span>
+        </a>
+      </div>
+    </section>
+
     <section class="toolbar">
-      <input id="searchInput" type="search" placeholder="Buscar perfume, cable, marca..." />
+      <input id="searchInput" type="search" placeholder="Buscar productos, marcas..." />
+
       <div id="categoryChips" class="chips"></div>
-      <select id="sortSelect" aria-label="Ordenar">
-        <option value="default">Destacados / Recientes</option>
-        <option value="name-asc">Nombre (A-Z)</option>
-        <option value="price-asc">Precio: menor a mayor</option>
-        <option value="price-desc">Precio: mayor a menor</option>
-      </select>
-      <span id="resultsCount" class="results-count">0 productos</span>
+      <div id="brandChips" class="chips"></div>
+
+      <div class="results-row">
+        <span id="resultsCount" class="results-count">0 productos</span>
+        <select id="sortSelect" aria-label="Ordenar">
+          <option value="default">Orden: Destacados (principio)</option>
+          <option value="name-asc">Orden: Nombre (A-Z)</option>
+          <option value="price-asc">Orden: Precio (menor a mayor)</option>
+          <option value="price-desc">Orden: Precio (mayor a menor)</option>
+        </select>
+      </div>
     </section>
 
     <div id="catalogSections" class="catalog-sections"></div>
@@ -43,7 +69,7 @@
   <aside id="cartDrawer" class="drawer" hidden>
     <div class="drawer-header">
       <h2>Tu pedido</h2>
-      <button id="closeCartBtn" type="button">✕</button>
+      <button id="closeCartBtn" class="secondary-btn" type="button">✕</button>
     </div>
     <div id="cartItems" class="drawer-body"></div>
     <div class="drawer-footer">

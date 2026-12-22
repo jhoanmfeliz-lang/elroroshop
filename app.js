@@ -16,34 +16,64 @@ const STORE_CONFIG = {
 
 const FALLBACK_PRODUCTS = [
   {
-    id: "sample-1",
-    name: "Perfume Árabe Lattafa",
-    brand: "Lattafa",
+    id: "p-1",
+    name: "Cuatro Libras",
+    brand: "El Roro Shop",
+    category: "General",
+    subCategory: "",
+    spec: "Presentación 4 lb",
+    price: 0,
+    stock: 10,
+    badge: "Bajo pedido",
+    image: "",
+    atTop: true,
+    order: 1,
+    updatedAt: 6
+  },
+  {
+    id: "p-2",
+    name: "212 VIP Women",
+    brand: "Carolina Herrera",
+    category: "Perfumes",
+    subCategory: "",
+    spec: "EDT · 100ml",
+    price: 5200,
+    stock: 5,
+    badge: "Bajo pedido",
+    image: "",
+    atTop: true,
+    order: 2,
+    updatedAt: 5
+  },
+  {
+    id: "p-3",
+    name: "9 AM Coral Pour Femme",
+    brand: "Afnan",
     category: "Perfumes",
     subCategory: "",
     spec: "EDP · 100ml",
-    price: 2650,
+    price: 2800,
     stock: 5,
-    badge: "Destacado",
-    image: "logo/logo.png",
-    atTop: true,
-    order: 0,
-    updatedAt: 1
+    badge: "Bajo pedido",
+    image: "",
+    atTop: false,
+    order: 3,
+    updatedAt: 4
   },
   {
-    id: "sample-2",
-    name: "Cable USB-C Carga Rápida",
-    brand: "Genérico",
-    category: "Accesorios",
-    subCategory: "Cables",
-    spec: "2M · 60W",
-    price: 650,
-    stock: 10,
-    badge: "Disponible",
-    image: "logo/logo.png",
+    id: "p-4",
+    name: "9 AM Dive EDP",
+    brand: "Afnan",
+    category: "Perfumes",
+    subCategory: "",
+    spec: "EDP · 100ml",
+    price: 2800,
+    stock: 5,
+    badge: "Bajo pedido",
+    image: "",
     atTop: false,
-    order: 1,
-    updatedAt: 0
+    order: 4,
+    updatedAt: 3
   }
 ];
 
@@ -66,12 +96,14 @@ if (hasFirebaseConfig) {
 
 let catalogProducts = [...FALLBACK_PRODUCTS];
 let cart = loadCart();
-let selectedCategory = "Todos";
+let selectedCategory = "Todo";
+let selectedBrand = "Todo";
 let searchQuery = "";
 let sortMode = "default";
 
 const searchInput = document.getElementById("searchInput");
 const categoryChips = document.getElementById("categoryChips");
+const brandChips = document.getElementById("brandChips");
 const sortSelect = document.getElementById("sortSelect");
 const resultsCount = document.getElementById("resultsCount");
 const catalogSections = document.getElementById("catalogSections");
@@ -139,7 +171,7 @@ function addToCart(product) {
     name: product.name || "Producto",
     brand: product.brand || "",
     price: Number(product.price) || 0,
-    image: product.image || "logo/logo.png",
+    image: product.image || "",
     qty: nextQty
   };
   saveCart();
@@ -183,9 +215,14 @@ function getFilteredProducts() {
   const q = searchQuery.trim().toLowerCase();
   const filtered = catalogProducts.filter((p) => {
     const matchesCategory =
-      selectedCategory === "Todos" ||
-      String(p.category || "").toLowerCase() === selectedCategory.toLowerCase();
+      selectedCategory === "Todo" ||
+      String(p.category || "General").toLowerCase() === selectedCategory.toLowerCase();
     if (!matchesCategory) return false;
+
+    const matchesBrand =
+      selectedBrand === "Todo" ||
+      String(p.brand || "General").toLowerCase() === selectedBrand.toLowerCase();
+    if (!matchesBrand) return false;
 
     if (!q) return true;
     const haystack = [p.name, p.brand, p.category, getSubCat(p), p.spec, p.badge]
@@ -198,38 +235,50 @@ function getFilteredProducts() {
 }
 
 function renderChips() {
-  const categories = ["Todos", "Perfumes", "Accesorios"];
-  const extraCats = catalogProducts
-    .map((p) => String(p.category || "").trim())
-    .filter(Boolean);
-  for (const cat of extraCats) {
-    if (!categories.some((c) => c.toLowerCase() === cat.toLowerCase())) {
-      categories.push(cat);
-    }
+  const total = catalogProducts.length;
+  const catCounts = new Map();
+  const brandCounts = new Map();
+
+  for (const p of catalogProducts) {
+    const cat = String(p.category || "General").trim() || "General";
+    const brand = String(p.brand || "General").trim() || "General";
+    catCounts.set(cat, (catCounts.get(cat) || 0) + 1);
+    brandCounts.set(brand, (brandCounts.get(brand) || 0) + 1);
   }
 
-  categoryChips.innerHTML = categories
-    .map((cat) => {
-      const active = cat.toLowerCase() === selectedCategory.toLowerCase() ? "active" : "";
-      return `<button class="chip ${active}" type="button" data-category="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`;
+  const orderedCats = ["General", "Perfumes", "Accesorios"];
+  const allCats = [
+    ...orderedCats.filter((c) => catCounts.has(c)),
+    ...Array.from(catCounts.keys()).filter((c) => !orderedCats.includes(c))
+  ];
+
+  categoryChips.innerHTML = [
+    `<button class="chip ${selectedCategory === "Todo" ? "active" : ""}" type="button" data-category="Todo">Todo · ${total}</button>`,
+    ...allCats.map((cat) => {
+      const active = selectedCategory.toLowerCase() === cat.toLowerCase() ? "active" : "";
+      return `<button class="chip ${active}" type="button" data-category="${escapeHtml(cat)}">${escapeHtml(cat)} · ${catCounts.get(cat)}</button>`;
     })
-    .join("");
+  ].join("");
+
+  brandChips.innerHTML = [
+    `<button class="chip ${selectedBrand === "Todo" ? "active" : ""}" type="button" data-brand="Todo">Todo · ${total}</button>`,
+    ...Array.from(brandCounts.entries()).map(([brand, count]) => {
+      const active = selectedBrand.toLowerCase() === brand.toLowerCase() ? "active" : "";
+      return `<button class="chip ${active}" type="button" data-brand="${escapeHtml(brand)}">${escapeHtml(brand)} · ${count}</button>`;
+    })
+  ].join("");
 }
 
 function renderProductCard(product) {
   const qty = getCartQty(product.id);
   const stock = Number(product.stock ?? 1);
   const soldOut = stock <= 0;
-  const imgSrc = product.image || "logo/logo.png";
+  const brandLabel = product.brand || "El Roro Shop";
+  const hasImage = Boolean(String(product.image || "").trim());
 
-  const thumbHtml = `
-    <img
-      src="${escapeHtml(imgSrc)}"
-      alt="${escapeHtml(product.name || "Producto")}"
-      loading="lazy"
-      onerror="this.onerror=null;this.src='logo/logo.png';"
-    />
-  `;
+  const thumbHtml = hasImage
+    ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name || "Producto")}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\\'thumb-placeholder\\'>${escapeHtml(brandLabel)}</span>';" />`
+    : `<span class="thumb-placeholder">${escapeHtml(brandLabel)}</span>`;
 
   let actionHtml = "";
   if (soldOut) {
@@ -243,15 +292,15 @@ function renderProductCard(product) {
       </div>
     `;
   } else {
-    actionHtml = `<button class="add-btn" type="button" data-add="${escapeHtml(product.id)}">Agregar al pedido</button>`;
+    actionHtml = `<button class="add-btn" type="button" data-add="${escapeHtml(product.id)}">+ Agregar</button>`;
   }
 
   return `
     <article class="product-card">
       <div>
-        <div class="product-thumb">${thumbHtml}</div>
         ${product.badge ? `<span class="badge-tag">${escapeHtml(product.badge)}</span>` : ""}
-        <div class="product-brand">${escapeHtml(product.brand || "El Roro Shop")}</div>
+        <div class="product-thumb">${thumbHtml}</div>
+        <div class="product-brand-upper">${escapeHtml(brandLabel)}</div>
         <h3 class="product-title">${escapeHtml(product.name || "Producto")}</h3>
         <p class="product-spec">${escapeHtml(product.spec || getSubCat(product) || "")}</p>
       </div>
@@ -270,36 +319,19 @@ function renderCatalog() {
   if (!items.length) {
     catalogSections.innerHTML = `
       <div class="product-card">
-        <p class="product-spec" style="margin:0;">No se encontraron productos con ese filtro.</p>
+        <p class="product-spec">No se encontraron productos con ese filtro.</p>
       </div>
     `;
     return;
   }
 
-  const groups = new Map();
-  for (const item of items) {
-    const sub = getSubCat(item);
-    const sectionName =
-      item.category === "Accesorios" && sub
-        ? `${item.category} · ${sub}`
-        : item.category || "Catálogo";
-    if (!groups.has(sectionName)) groups.set(sectionName, []);
-    groups.get(sectionName).push(item);
-  }
-
-  catalogSections.innerHTML = Array.from(groups.entries())
-    .map(([sectionName, sectionItems]) => `
-      <section>
-        <div class="section-header">
-          <h2 class="section-title">${escapeHtml(sectionName)}</h2>
-          <span class="section-count">${sectionItems.length}</span>
-        </div>
-        <div class="catalog-grid">
-          ${sectionItems.map(renderProductCard).join("")}
-        </div>
-      </section>
-    `)
-    .join("");
+  catalogSections.innerHTML = `
+    <section>
+      <div class="catalog-grid">
+        ${items.map(renderProductCard).join("")}
+      </div>
+    </section>
+  `;
 }
 
 function buildOrderMessage() {
@@ -338,19 +370,11 @@ function renderCart() {
   cartItemsEl.innerHTML = entries
     .map((item) => `
       <div class="cart-item">
-        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-          <img
-            src="${escapeHtml(item.image || "logo/logo.png")}"
-            alt="${escapeHtml(item.name)}"
-            style="width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--border);"
-            onerror="this.onerror=null;this.src='logo/logo.png';"
-          />
-          <div style="min-width:0;">
-            <strong style="display:block;font-size:13px;">${escapeHtml(item.name)}</strong>
-            <span class="product-spec">${formatMoney(item.price)} c/u</span>
-          </div>
+        <div style="min-width:0;">
+          <strong style="display:block;font-size:13px;">${escapeHtml(item.name)}</strong>
+          <span class="product-spec">${formatMoney(item.price)} c/u</span>
         </div>
-        <div class="qty-control" style="gap:6px;">
+        <div class="qty-control">
           <button type="button" data-cart-dec="${escapeHtml(item.id)}">−</button>
           <span>${item.qty}</span>
           <button type="button" data-cart-inc="${escapeHtml(item.id)}">+</button>
@@ -391,7 +415,14 @@ sortSelect?.addEventListener("change", (e) => {
 categoryChips?.addEventListener("click", (e) => {
   const chip = e.target.closest("[data-category]");
   if (!chip) return;
-  selectedCategory = chip.dataset.category || "Todos";
+  selectedCategory = chip.dataset.category || "Todo";
+  renderAll();
+});
+
+brandChips?.addEventListener("click", (e) => {
+  const chip = e.target.closest("[data-brand]");
+  if (!chip) return;
+  selectedBrand = chip.dataset.brand || "Todo";
   renderAll();
 });
 
