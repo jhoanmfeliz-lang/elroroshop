@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El Roro Shop — Catálogo Virtual</title>
+  <link rel="icon" type="image/png" href="logo/logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-box">
+      <div class="brand-mark">
+        <img src="logo/logo.png" alt="El Roro Shop" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;" />
+      </div>
+      <div>
+        <p class="brand-name">El Roro Shop</p>
+        <p class="brand-sub">Todo lo que te gusta aquí</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <span id="statusPill" class="status-pill">Abierto hoy</span>
+      <a class="admin-btn" href="admin.html">Admin</a>
+      <button id="openCartBtn" class="cart-btn" type="button">
+        Tu pedido (<span id="cartCount">0</span>)
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1 class="hero-title">El Roro Shop</h1>
+      <p class="hero-sub">Catálogo virtual para consultas y pedidos rápidos por WhatsApp.</p>
+      <div class="meta-row">
+        <span id="hoursText" class="meta-item">Abierto hoy hasta 11:50 p. m.</span>
+        <span class="meta-item">Virtual · Envíos y coordinaciones</span>
+        <a id="whatsappLink" class="meta-item" href="#" target="_blank" rel="noopener noreferrer">
+          <span id="phoneDisplay">849-620-1648</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="controls">
+      <input
+        id="searchInput"
+        class="search-input"
+        type="search"
+        placeholder="Buscar en el catálogo..."
+        aria-label="Buscar productos"
+      />
+      <div id="categoryChips" class="chips-row"></div>
+    </section>
+
+    <div class="toolbar">
+      <span id="resultsCount" class="results-count">0 productos</span>
+      <select id="sortSelect" class="sort-select" aria-label="Ordenar productos">
+        <option value="default">Orden: Destacados</option>
+        <option value="name-asc">Nombre: A - Z</option>
+        <option value="price-asc">Precio: Menor a mayor</option>
+        <option value="price-desc">Precio: Mayor a menor</option>
+      </select>
+    </div>
+
+    <div id="catalogSections" class="sections-container"></div>
+  </main>
+
+  <div id="cartBackdrop" class="backdrop" hidden></div>
+
+  <aside id="cartDrawer" class="drawer" hidden aria-label="Tu pedido">
+    <div class="drawer-header">
+      <h2>Tu pedido</h2>
+      <button id="closeCartBtn" class="icon-btn" type="button" aria-label="Cerrar pedido">✕</button>
+    </div>
+
+    <div id="cartItems" class="drawer-body"></div>
+
+    <div class="drawer-footer">
+      <div class="form-group">
+        <label for="customerName">Tu nombre</label>
+        <input id="customerName" type="text" placeholder="Ej. Joan" />
+      </div>
+      <div class="form-group">
+        <label for="deliveryNote">Sector o nota de entrega</label>
+        <input id="deliveryNote" type="text" placeholder="Ej. Santo Domingo Este, envío o encuentro" />
+      </div>
+      <div class="total-row">
+        <span>Subtotal</span>
+        <span id="cartSubtotal">RD$ 0.00</span>
+      </div>
+      <button id="sendWhatsappBtn" class="primary-btn" type="button">Enviar pedido por WhatsApp</button>
+      <button id="copyOrderBtn" class="secondary-btn" type="button">Copiar resumen del pedido</button>
+    </div>
+  </aside>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — El Roro Shop</title>
+  <link rel="icon" type="image/png" href="logo/logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-box">
+      <div class="brand-mark">
+        <img src="logo/logo.png" alt="El Roro Shop" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;" />
+      </div>
+      <div>
+        <p class="brand-name">El Roro Shop · Admin</p>
+        <p class="brand-sub">Gestión de inventario y precios</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <a class="secondary-btn" href="index.html">Ver catálogo</a>
+      <button id="lockAdminBtn" class="danger-btn" type="button" hidden>Bloquear</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="adminAuthGate" class="hero">
+      <h1 class="hero-title">Acceso de Administrador</h1>
+      <p class="hero-sub">Ingresa la clave para gestionar los productos de El Roro Shop.</p>
+      <form id="adminPinForm" class="admin-form" style="max-width: 380px; margin-top: 16px;">
+        <div class="form-group">
+          <label for="adminPinInput">Clave de acceso</label>
+          <input id="adminPinInput" type="password" placeholder="Escribe la clave" required />
+        </div>
+        <button class="primary-btn" type="submit">Entrar al panel</button>
+      </form>
+    </section>
+
+    <section id="adminPanelContent" hidden>
+      <div class="admin-body">
+        <form id="productForm" class="admin-form">
+          <h2 id="adminFormTitle">Agregar producto al catálogo</h2>
+          <input id="editProductId" type="hidden" />
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="prodName">Nombre del producto *</label>
+              <input id="prodName" type="text" placeholder="Ej. Cable USB-C o 212 VIP" required />
+            </div>
+
+            <div class="form-group">
+              <label for="prodBrand">Marca *</label>
+              <input id="prodBrand" type="text" placeholder="Ej. Apple, Afnan..." required />
+            </div>
+
+            <div class="form-group">
+              <label for="prodCategory">Sección *</label>
+              <select id="prodCategory" class="form-select" required>
+                <option value="Accesorios">Accesorios</option>
+                <option value="Perfumes">Perfumes</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="prodSubSection">Tipo (Cables, Teléfonos, Auriculares, Relojes...)</label>
+              <input id="prodSubSection" type="text" list="subSectionSuggestions" placeholder="Ej. Cables" />
+              <datalist id="subSectionSuggestions">
+                <option value="Cables"></option>
+                <option value="Teléfonos"></option>
+                <option value="Auriculares"></option>
+                <option value="Relojes"></option>
+              </datalist>
+            </div>
+
+            <div class="form-group">
+              <label for="prodSpec">Presentación / Detalle *</label>
+              <input id="prodSpec" type="text" placeholder="Ej. EDP · 100ml" required />
+            </div>
+
+            <div class="form-group">
+              <label for="prodPrice">Precio (RD$) *</label>
+              <input id="prodPrice" type="number" min="0" step="1" placeholder="Ej. 1500" required />
+            </div>
+
+            <div class="form-group">
+              <label for="prodStock">Cantidad disponible *</label>
+              <input id="prodStock" type="number" min="0" step="1" value="1" required />
+            </div>
+
+            <div class="form-group">
+              <label for="prodBadge">Etiqueta</label>
+              <input id="prodBadge" type="text" value="Bajo pedido" />
+            </div>
+
+            <div class="form-group">
+              <label for="prodImageFile">Subir foto (archivo)</label>
+              <input id="prodImageFile" type="file" accept="image/*" />
+            </div>
+
+            <div class="form-group form-span-2">
+              <label for="prodImageUrl">O pega enlace / ruta de foto (opcional)</label>
+              <input id="prodImageUrl" type="text" placeholder="Ej. logo/logo.png o https://..." />
+            </div>
+          </div>
+
+          <div id="imagePreviewBox" class="image-preview-box" hidden>
+            <img id="imagePreviewImg" src="" alt="Vista previa del producto" />
+            <div class="image-preview-meta">
+              <span class="product-spec">Vista previa de la foto</span>
+              <button id="clearImageBtn" class="danger-btn small-btn" type="button">Quitar foto</button>
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input id="prodAtTop" type="checkbox" checked />
+            <span>Colocar al principio</span>
+          </label>
+
+          <div class="admin-actions-row">
+            <button id="saveProductBtn" class="primary-btn" type="submit">Guardar producto</button>
+            <button id="cancelEditBtn" class="secondary-btn" type="button" hidden>Cancelar edición</button>
+          </div>
+        </form>
+
+        <div class="admin-list-section">
+          <div class="toolbar">
+            <span id="adminCountLabel" class="results-count">Productos cargados</span>
+            <div class="admin-mini-actions">
+              <button id="exportCodeBtn" class="secondary-btn" type="button">Copiar arreglo PRODUCTS</button>
+              <button id="resetCatalogBtn" class="danger-btn" type="button">Restaurar base</button>
+            </div>
+          </div>
+          <div id="adminProductList" class="admin-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="admin.js"></script>
+</body>
+</html>
