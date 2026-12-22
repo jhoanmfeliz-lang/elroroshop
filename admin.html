@@ -4,116 +4,134 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>El Roro Shop · Admin</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261222" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand-wrap">
-      <img src="logo/logo.png" alt="El Roro Shop" class="brand-logo" />
-      <div>
+      <div class="brand-mark" aria-hidden="true">
+        <img
+          src="logo/logo.png"
+          alt="El Roro Shop"
+          class="brand-logo"
+          onerror="this.remove();"
+        />
+        <span class="brand-fallback">R</span>
+      </div>
+      <div class="brand-meta">
         <h1>El Roro Shop · Admin</h1>
         <p>Gestión de inventario, precios y stock</p>
       </div>
     </div>
+
     <div class="actions">
       <a class="secondary-btn" href="index.html">Ver catálogo</a>
-      <button id="lockAdminBtn" class="danger-btn" type="button" hidden>Cerrar sesión</button>
+      <button id="lockAdminBtn" class="secondary-btn" type="button" hidden>Cerrar sesión</button>
     </div>
   </header>
 
   <main class="container">
-    <section id="adminAuthSection" class="card">
+    <section id="adminAuthSection" class="hero-card">
       <h2>Iniciar sesión</h2>
-      <form id="adminLoginForm" class="form-grid">
-        <input id="adminUserInput" type="text" placeholder="Usuario" required />
-        <input id="adminPassInput" type="password" placeholder="Contraseña" required />
+      <p class="hero-subtitle">Acceso administrativo para sincronizar el catálogo en Firestore.</p>
+      <form id="adminLoginForm" class="admin-form-grid">
+        <input id="adminUserInput" type="text" placeholder="Usuario" autocomplete="username" required />
+        <input id="adminPassInput" type="password" placeholder="Contraseña" autocomplete="current-password" required />
         <button class="add-btn" type="submit">Entrar</button>
-        <p id="adminAuthError" class="error-text"></p>
+        <p id="adminAuthError" class="product-spec" style="color:#fca5a5;"></p>
       </form>
     </section>
 
     <section id="adminPanelContent" hidden>
-      <section class="card">
+      <section class="hero-card">
         <h2 id="adminFormTitle">Agregar producto al catálogo</h2>
-        <form id="productForm" class="form-grid">
+        <form id="productForm" class="admin-form-grid">
           <input id="editProductId" type="hidden" />
 
-          <label>
-            Nombre
+          <label class="admin-field">
+            <span>Nombre</span>
             <input id="prodName" type="text" required />
           </label>
 
-          <label>
-            Marca
-            <input id="prodBrand" type="text" />
+          <label class="admin-field">
+            <span>Marca</span>
+            <input id="prodBrand" type="text" placeholder="Ej. Lattafa, Afnan, Apple" />
           </label>
 
-          <label>
-            Categoría
+          <label class="admin-field">
+            <span>Categoría</span>
             <select id="prodCategory">
               <option value="Perfumes">Perfumes</option>
               <option value="Accesorios">Accesorios</option>
+              <option value="General">General</option>
             </select>
           </label>
 
-          <label>
-            Subcategoría (accesorios)
+          <label class="admin-field">
+            <span>Subcategoría (accesorios)</span>
             <input id="prodSubSection" type="text" placeholder="Cables, Auriculares, Teléfonos..." />
           </label>
 
-          <label>
-            Especificación
+          <label class="admin-field">
+            <span>Especificación</span>
             <input id="prodSpec" type="text" placeholder="Ej. EDP · 100ml / 2M" />
           </label>
 
-          <label>
-            Precio (RD$)
+          <label class="admin-field">
+            <span>Precio (RD$)</span>
             <input id="prodPrice" type="number" step="0.01" min="0" value="0" required />
           </label>
 
-          <label>
-            Stock
+          <label class="admin-field">
+            <span>Stock</span>
             <input id="prodStock" type="number" min="0" value="1" required />
           </label>
 
-          <label>
-            Etiqueta
+          <label class="admin-field">
+            <span>Etiqueta</span>
             <input id="prodBadge" type="text" value="Bajo pedido" />
           </label>
 
-          <label>
-            Subir imagen
+          <label class="admin-field">
+            <span>Subir imagen</span>
             <input id="prodImageFile" type="file" accept="image/*" />
           </label>
 
-          <label>
-            O URL de imagen
+          <label class="admin-field">
+            <span>O URL de imagen</span>
             <input id="prodImageUrl" type="url" placeholder="https://..." />
           </label>
 
-          <div id="imagePreviewBox" class="preview-box" hidden>
-            <img id="imagePreviewImg" alt="Vista previa" />
-            <button id="clearImageBtn" class="secondary-btn small-btn" type="button">Quitar imagen</button>
+          <div id="imagePreviewBox" class="cart-item" hidden>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <img
+                id="imagePreviewImg"
+                alt="Vista previa"
+                style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--border);"
+              />
+              <span class="product-spec">Vista previa del producto</span>
+            </div>
+            <button id="clearImageBtn" class="secondary-btn" type="button">Quitar imagen</button>
           </div>
 
-          <label class="checkbox-row">
+          <label class="hero-badge" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;width:fit-content;">
             <input id="prodAtTop" type="checkbox" />
             Mostrar primero en el catálogo
           </label>
 
-          <div class="form-actions">
-            <button class="add-btn" type="submit">Guardar producto</button>
+          <div class="results-row" style="justify-content:flex-start;gap:10px;">
+            <button class="add-btn" style="width:auto;" type="submit">Guardar producto</button>
             <button id="cancelEditBtn" class="secondary-btn" type="button" hidden>Cancelar edición</button>
           </div>
         </form>
       </section>
 
-      <section class="card">
+      <section class="hero-card">
         <div class="section-header">
-          <h2 id="adminCountLabel">0 productos en catálogo</h2>
+          <h2 id="adminCountLabel" class="section-title">0 productos en catálogo</h2>
           <div class="actions">
-            <button id="exportCodeBtn" class="secondary-btn small-btn" type="button">Copiar arreglo PRODUCTS</button>
-            <button id="resetCatalogBtn" class="danger-btn small-btn" type="button">Restaurar base</button>
+            <button id="exportCodeBtn" class="secondary-btn" type="button">Copiar arreglo PRODUCTS</button>
+            <button id="resetCatalogBtn" class="secondary-btn" type="button">Borrar todo</button>
           </div>
         </div>
         <div id="adminProductList"></div>
