@@ -18,6 +18,7 @@ const STORE_CONFIG = {
 const SESSION_KEY = "el_roro_admin_auth_v1";
 const COLLECTION_NAME = "products";
 
+// Reemplaza por tu configuración real de Firebase si aún no está en un archivo aparte
 const firebaseConfig = window.__FIREBASE_CONFIG__ || {
   apiKey: "",
   authDomain: "",
@@ -27,10 +28,9 @@ const firebaseConfig = window.__FIREBASE_CONFIG__ || {
   appId: ""
 };
 
-const hasFirebaseConfig = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
-const app = hasFirebaseConfig ? initializeApp(firebaseConfig) : null;
-const db = app ? getFirestore(app) : null;
-const productsCol = db ? collection(db, COLLECTION_NAME) : null;
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const productsCol = collection(db, COLLECTION_NAME);
 
 let products = [];
 let unsubscribeProducts = null;
@@ -58,18 +58,6 @@ const clearImageBtn = document.getElementById("clearImageBtn");
 const exportCodeBtn = document.getElementById("exportCodeBtn");
 const resetCatalogBtn = document.getElementById("resetCatalogBtn");
 
-function getSubCat(p) {
-  return String(p.subCategory || p.subSection || "").trim();
-}
-
-function escapeHtml(text) {
-  return String(text ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 function formatMoney(value) {
   const num = Number(value) || 0;
   return `${STORE_CONFIG.currency} ${num.toLocaleString("es-DO", {
@@ -90,22 +78,11 @@ function setPreview(src) {
 }
 
 function startProductsListener() {
-  if (!productsCol) {
-    alert("Falta firebaseConfig (apiKey / projectId) en firebase-config.js.");
-    return;
-  }
   if (unsubscribeProducts) unsubscribeProducts();
-  unsubscribeProducts = onSnapshot(
-    productsCol,
-    (snap) => {
-      products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      renderAdminList();
-    },
-    (err) => {
-      console.error("[Admin] Error leyendo Firestore:", err);
-      alert("Error leyendo productos: " + err.message);
-    }
-  );
+  unsubscribeProducts = onSnapshot(productsCol, (snap) => {
+    products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    renderAdminList();
+  });
 }
 
 function stopProductsListener() {
@@ -151,25 +128,19 @@ function renderAdminList() {
   listEl.innerHTML = products
     .map((p) => {
       const thumb = p.image || "logo/logo.png";
-      const sub = getSubCat(p);
       return `
         <div class="admin-item">
           <div class="admin-item-left">
-            <img
-              class="admin-item-thumb"
-              src="${escapeHtml(thumb)}"
-              alt="${escapeHtml(p.name || "Producto")}"
-              onerror="this.onerror=null;this.src='logo/logo.png';"
-            />
+            <img class="admin-item-thumb" src="${thumb}" alt="${p.name || "Producto"}" />
             <div class="admin-item-meta">
-              <strong>${escapeHtml(p.name || "Sin nombre")}</strong>
-              <span class="product-spec">${escapeHtml(p.brand || "")} · ${escapeHtml(p.category || "")}${sub ? ` · ${escapeHtml(sub)}` : ""} · Stock: ${Number(p.stock ?? 0)}</span>
+              <strong>${p.name || "Sin nombre"}</strong>
+              <span class="product-spec">${p.brand || ""} · ${p.category || ""} · Stock: ${p.stock ?? 0}</span>
               <span class="product-price">${formatMoney(p.price)}</span>
             </div>
           </div>
           <div class="admin-item-btns">
-            <button class="secondary-btn small-btn" type="button" data-edit="${escapeHtml(p.id)}">Editar</button>
-            <button class="danger-btn small-btn" type="button" data-delete="${escapeHtml(p.id)}">Eliminar</button>
+            <button class="secondary-btn small-btn" type="button" data-edit="${p.id}">Editar</button>
+            <button class="danger-btn small-btn" type="button" data-delete="${p.id}">Eliminar</button>
           </div>
         </div>
       `;
@@ -204,7 +175,7 @@ imageFileInput?.addEventListener("change", () => {
 
 imageUrlInput?.addEventListener("input", () => {
   const url = imageUrlInput.value.trim();
-  setPreview(url);
+  if (url) setPreview(url);
 });
 
 clearImageBtn?.addEventListener("click", () => {
@@ -215,40 +186,23 @@ clearImageBtn?.addEventListener("click", () => {
 
 productForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!productsCol) {
-    alert("No se puede guardar: falta firebaseConfig en firebase-config.js.");
-    return;
-  }
-
-  const id = editIdInput.value || `p_${Date.now()}`;
-  const subVal = document.getElementById("prodSubSection").value.trim();
-  const existing = products.find((item) => item.id === id);
-
+  const id = editIdInput.value || `prod_${Date.now()}`;
   const payload = {
-    id,
     name: document.getElementById("prodName").value.trim(),
     brand: document.getElementById("prodBrand").value.trim(),
     category: document.getElementById("prodCategory").value,
-    subCategory: subVal,
-    subSection: subVal,
+    subSection: document.getElementById("prodSubSection").value.trim(),
     spec: document.getElementById("prodSpec").value.trim(),
     price: Number(document.getElementById("prodPrice").value) || 0,
     stock: Number(document.getElementById("prodStock").value) || 0,
     badge: document.getElementById("prodBadge").value.trim() || "Bajo pedido",
-    image: currentImageData || imageUrlInput.value.trim() || "logo/logo.png",
+    image: currentImageData || imageUrlInput.value.trim() || "",
     atTop: Boolean(document.getElementById("prodAtTop").checked),
-    order: existing?.order ?? -1,
     updatedAt: Date.now()
   };
 
-  try {
-    await setDoc(doc(productsCol, id), payload, { merge: true });
-    resetForm();
-    alert("Producto guardado.");
-  } catch (err) {
-    console.error("[Admin] Error guardando:", err);
-    alert("No se pudo guardar: " + err.message);
-  }
+  await setDoc(doc(productsCol, id), payload, { merge: true });
+  resetForm();
 });
 
 listEl?.addEventListener("click", async (e) => {
@@ -263,7 +217,7 @@ listEl?.addEventListener("click", async (e) => {
     document.getElementById("prodName").value = prod.name || "";
     document.getElementById("prodBrand").value = prod.brand || "";
     document.getElementById("prodCategory").value = prod.category || "Accesorios";
-    document.getElementById("prodSubSection").value = getSubCat(prod);
+    document.getElementById("prodSubSection").value = prod.subSection || "";
     document.getElementById("prodSpec").value = prod.spec || "";
     document.getElementById("prodPrice").value = prod.price ?? 0;
     document.getElementById("prodStock").value = prod.stock ?? 0;
@@ -279,12 +233,7 @@ listEl?.addEventListener("click", async (e) => {
 
   const deleteId = target.dataset.delete;
   if (deleteId && confirm("¿Eliminar este producto del catálogo?")) {
-    try {
-      await deleteDoc(doc(productsCol, deleteId));
-    } catch (err) {
-      console.error("[Admin] Error eliminando:", err);
-      alert("No se pudo eliminar: " + err.message);
-    }
+    await deleteDoc(doc(productsCol, deleteId));
   }
 });
 
@@ -295,7 +244,6 @@ exportCodeBtn?.addEventListener("click", async () => {
 });
 
 resetCatalogBtn?.addEventListener("click", async () => {
-  if (!productsCol) return;
   if (!confirm("¿Vaciar todos los productos de Firestore?")) return;
   const batch = writeBatch(db);
   products.forEach((p) => batch.delete(doc(productsCol, p.id)));
