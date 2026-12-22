@@ -433,11 +433,21 @@ copyOrderBtn?.addEventListener("click", async () => {
 });
 
 if (db) {
-  onSnapshot(collection(db, STORE_CONFIG.collectionName), (snap) => {
-    catalogProducts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    renderAll();
-  });
+  onSnapshot(
+    collection(db, STORE_CONFIG.collectionName),
+    (snap) => {
+      console.log("[El Roro Shop] docs en Firestore:", snap.size, snap.docs.map((d) => d.id));
+      catalogProducts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderAll();
+    },
+    (err) => {
+      console.error("[El Roro Shop] Error Firestore:", err);
+      catalogProducts = FALLBACK_PRODUCTS;
+      renderAll();
+    }
+  );
 } else {
+  console.warn("[El Roro Shop] Sin firebaseConfig, usando FALLBACK_PRODUCTS");
   catalogProducts = FALLBACK_PRODUCTS;
   renderAll();
 }
